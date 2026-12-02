@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+# Builds the network-only readsb the feed client uses (as update.sh did on the
+# receiver: no SDR drivers, AIRCRAFT_HASH_BITS=12).
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	$(MAKE) AIRCRAFT_HASH_BITS=12
+
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -D -m 0755 readsb debian/flightsurf-readsb/usr/lib/flightsurf-readsb/readsb

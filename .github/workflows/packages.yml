@@ -1,0 +1,114 @@
+name: packages
+
+# Builds the Debian packages (per suite of DEBIAN_SUITES: amd64, arm64; armhf
+# built on Raspberry Pi OS, ARMv6+VFP, for every 32-bit Pi and Debian armhf)
+# and the Fedora RPMs (per release of FEDORA_RELEASES: x86_64, aarch64) from
+# the pinned sources in packaging/pins.env, and tests them in systemd
+# containers, the same way as locally:
+#   FS_SUITE=S bash packaging/build.sh ARCH && FS_SUITE=S bash tests/packages/run.sh ARCH
+#   FS_SUITE=S bash tests/packages/repo.sh ARCH
+#   FS_FEDORA_RELEASE=R bash packaging/rpm/build.sh ARCH && FS_FEDORA_RELEASE=R bash tests/packages/rpm.sh ARCH
+# The suite and release lists below follow pins.env.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  # release.yml builds and tests through this workflow before publishing.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [trixie, bookworm]
+        # armhf is built on Raspberry Pi OS (packaging/raspios/).
+        arch: [amd64, arm64, armhf]
+    env:
+      FS_SUITE: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      # The docker driver sees images loaded into the daemon (the Raspberry Pi
+      # OS base image from packaging/raspios/), as locally.
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+      # flightsurf-feeder (architecture all) is built once per suite, in the amd64 job.
+      - run: bash packaging/build.sh ${{ matrix.arch }}
+        env:
+          FS_BUILD_FEEDER: ${{ matrix.arch == 'amd64' && '1' || '0' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debs-${{ matrix.suite }}-${{ matrix.arch }}
+          path: dist/${{ matrix.suite }}/${{ matrix.arch }}
+          if-no-files-found: error
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [trixie, bookworm]
+        # armhf: on Raspberry Pi OS, emulated ARM1176 (Pi Zero / Pi 1);
+        # armhf-debian: the same packages on Debian armhf.
+        target:
+          - { arch: amd64, dist: amd64 }
+          - { arch: arm64, dist: arm64 }
+          - { arch: armhf, dist: armhf }
+          - { arch: armhf-debian, dist: armhf }
+    env:
+      FS_SUITE: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      # The docker driver sees images loaded into the daemon (the Raspberry Pi
+      # OS base image from packaging/raspios/), as locally.
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+      - uses: actions/download-artifact@v4
+        with:
+          name: debs-${{ matrix.suite }}-${{ matrix.target.dist }}
+          path: dist/${{ matrix.suite }}/${{ matrix.target.dist }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: debs-${{ matrix.suite }}-amd64
+          path: dist/${{ matrix.suite }}/feeder
+      - run: bash tests/packages/run.sh ${{ matrix.target.arch }}
+      # Signed repository with a throwaway key: install by name, and a wrong
+      # key, missing signatures and changed package lists are rejected.
+      - run: bash tests/packages/repo.sh ${{ matrix.target.arch }}
+
+  rpm:
+    # Native runners: Fedora's tar needs syscalls that QEMU user emulation may
+    # lack (openat2), so the RPMs are not built under emulation.
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["45", "44"]
+        arch: [x86_64, aarch64]
+    env:
+      FS_FEDORA_RELEASE: ${{ matrix.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+      # flightsurf-feeder (noarch) is built in every job; release.yml takes the x86_64 one.
+      - run: bash packaging/rpm/build.sh ${{ matrix.arch }}
+      # Install, setup, upgrade, remove, and a signed DNF repository with a
+      # throwaway key (wrong key, unsigned metadata, wrongly signed package).
+      - run: bash tests/packages/rpm.sh ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpms-${{ matrix.release }}-${{ matrix.arch }}
+          path: dist/rpm/${{ matrix.release }}/${{ matrix.arch }}
+          if-no-files-found: error

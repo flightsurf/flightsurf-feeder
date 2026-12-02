@@ -1,0 +1,12 @@
+# Build environment for the Debian packages: Debian of the suite (or the
+# Raspberry Pi OS base for armhf, BASE) with the build dependencies. Built per platform (amd64, arm64,
+# arm/v6) with docker buildx; QEMU runs the foreign ones.
+ARG BASE=debian:trixie
+FROM ${BASE}
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential debhelper dpkg-dev fakeroot git ca-certificates \
+        libncurses-dev zlib1g-dev libzstd-dev pkg-config \
+        python3-dev python3-setuptools \
+        lintian gnupg apt-utils \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*

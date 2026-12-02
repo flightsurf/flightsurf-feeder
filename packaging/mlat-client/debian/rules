@@ -1,0 +1,28 @@
+#!/usr/bin/make -f
+# Installs mlat-client and its C extension into a private directory with a
+# small launcher. The extension is built for the Python of this release, so
+# the package depends on exactly that Python minor version.
+LIB := /usr/lib/flightsurf-mlat-client
+PYV := $(shell python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+PYNEXT := $(shell python3 -c 'import sys; print("%d.%d" % (sys.version_info[0], sys.version_info[1] + 1))')
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=none
+
+override_dh_auto_clean:
+	rm -rf build
+
+override_dh_auto_build:
+	python3 setup.py build
+
+override_dh_auto_test:
+
+override_dh_auto_install:
+	python3 setup.py install --root=$(CURDIR)/debian/flightsurf-mlat-client \
+		--install-lib=$(LIB) --install-scripts=$(LIB)/bin --no-compile
+	rm -rf $(CURDIR)/debian/flightsurf-mlat-client$(LIB)/*.egg-info
+	install -m 0755 debian/mlat-client.launcher $(CURDIR)/debian/flightsurf-mlat-client$(LIB)/mlat-client
+
+override_dh_gencontrol:
+	dh_gencontrol -- -Vpy:Depends="python3 (>= $(PYV)~), python3 (<< $(PYNEXT))"

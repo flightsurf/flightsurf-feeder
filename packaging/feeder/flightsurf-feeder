@@ -1,0 +1,96 @@
+#!/bin/bash
+# flightsurf-feeder: set up and check the FlightSurf feeder (Debian package).
+# The setup is the same one the script install uses (configure.sh), with the
+# package paths from flightsurf-paths.sh.
+set -euo pipefail
+
+LIBDIR=${FS_PACKAGE_LIBDIR:-/usr/lib/flightsurf-feeder}
+# shellcheck source=scripts/flightsurf-lib.sh
+source "$LIBDIR/scripts/flightsurf-lib.sh"
+SETUP_DONE=$FS_STATE_DIR/setup-done
+
+usage() {
+    cat <<EOF
+Usage: flightsurf-feeder COMMAND
+
+  setup           read and accept the terms, choose the data source, MLAT and
+                  location, then save and start feeding (asks before saving)
+  accept-terms    only read and accept new FlightSurf feeder terms
+  status [SECS]   service, receiver data, server connection and receipt
+  show-uuid       this feeder's UUID, to claim it on flightsurf.io
+  create-uuid [--regenerate]
+                  create the UUID if there is none (--regenerate replaces an
+                  invalid one, after a backup)
+  migrate         take over a feeder installed with the FlightSurf scripts:
+                  its UUID, settings and service state (runs on install)
+
+Settings: $FLIGHTSURF_CONFIG
+EOF
+}
+
+need_root() {
+    if [[ $(id -u) != 0 ]]; then
+        echo "flightsurf-feeder $1: run it as root (sudo flightsurf-feeder $1)." >&2
+        exit 1
+    fi
+}
+
+mlat_state() {
+    fs_config_load "$FLIGHTSURF_CONFIG" || return 1
+    fs_mlat_state "$CFG_HAS_MLAT_ENABLED" "${CFG_MLAT_ENABLED-}" "${CFG_USER-}" \
+        "${CFG_LATITUDE-}" "${CFG_LONGITUDE-}" || true
+}
+
+cmd_setup() {
+    need_root setup
+    local rc=0 first=no
+    # A script install not migrated yet (normally done on install).
+    bash "$LIBDIR/migrate.sh" --if-needed
+    [[ -e $SETUP_DONE ]] || first=yes
+    if [[ $first == yes ]]; then
+        # First setup: save only; the services are enabled below.
+        FLIGHTSURF_NO_APPLY=1 bash "$LIBDIR/configure.sh" || rc=$?
+    else
+        bash "$LIBDIR/configure.sh" || rc=$?
+    fi
+    ((rc == 0)) || exit "$rc"
+    [[ $first == yes ]] || exit 0
+
+    # Quiet: the result below shows the UUID and how to claim it.
+    bash "$LIBDIR/create-uuid.sh" --quiet || exit 3
+    # Enabled now, as on a first script install. Masked units stay masked.
+    if ! fs_update_services yes yes "$(mlat_state)"; then
+        echo "NOT ACTIVATED: the settings are saved, but not every service is running."
+        exit 3
+    fi
+    touch "$SETUP_DONE"
+    # The same result screen as a script install: banner, checklist, UUID box.
+    FS_STATUS_PRESENTATION=setup fs_status_report || true
+}
+
+case ${1-} in
+    setup) cmd_setup ;;
+    accept-terms)
+        need_root accept-terms
+        exec bash "$LIBDIR/configure.sh" --terms-only
+        ;;
+    status)
+        shift
+        exec bash "$LIBDIR/scripts/status.sh" "$@"
+        ;;
+    show-uuid) exec bash "$LIBDIR/scripts/show-uuid.sh" ;;
+    create-uuid)
+        need_root create-uuid
+        shift
+        exec bash "$LIBDIR/create-uuid.sh" "$@"
+        ;;
+    migrate)
+        need_root migrate
+        exec bash "$LIBDIR/migrate.sh"
+        ;;
+    -h | --help | help) usage ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac

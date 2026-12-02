@@ -1,0 +1,21 @@
+#!/bin/sh
+# Remove keeps the settings, the UUID and the state. Purge deletes them; the
+# UUID (the feeder's identity, needed to keep its claim) is first saved to
+# /var/backups.
+set -e
+
+if [ "$1" = purge ]; then
+    if [ -f /var/lib/flightsurf/flightsurf-uuid ]; then
+        mkdir -p /var/backups
+        backup=/var/backups/flightsurf-uuid.$(date +%Y%m%d-%H%M%S)
+        cp -p /var/lib/flightsurf/flightsurf-uuid "$backup" || true
+        echo "flightsurf-feeder: your feeder UUID was saved to $backup"
+    fi
+    rm -rf /var/lib/flightsurf
+    rm -f /etc/flightsurf/feeder.conf.bak-* /etc/flightsurf/.flightsurf.tmp.*
+    rmdir /etc/flightsurf 2>/dev/null || true
+fi
+
+#DEBHELPER#
+
+exit 0

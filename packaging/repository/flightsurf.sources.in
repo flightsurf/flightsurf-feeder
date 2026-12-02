@@ -1,0 +1,7 @@
+# FlightSurf packages (flightsurf-feeder). Installed by flightsurf-repository;
+# signed with the key in /usr/share/keyrings/flightsurf-archive-keyring.gpg.
+Types: deb
+URIs: @URL@
+Suites: @SUITE@
+Components: main
+Signed-By: /usr/share/keyrings/flightsurf-archive-keyring.gpg
