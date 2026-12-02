@@ -1,0 +1,18 @@
+Source: flightsurf-repository
+Section: misc
+Priority: optional
+Maintainer: @MAINTAINER@
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/flightsurf/flightsurf-feeder
+Rules-Requires-Root: no
+
+Package: flightsurf-repository
+Architecture: all
+Depends: ${misc:Depends}
+Description: FlightSurf package repository configuration and signing key
+ Adds the FlightSurf APT repository (/etc/apt/sources.list.d/flightsurf.sources)
+ and the public key its metadata is signed with
+ (/usr/share/keyrings/flightsurf-archive-keyring.gpg), used for that
+ repository only (Signed-By). A new repository address or a new key arrives as
+ an update of this package.

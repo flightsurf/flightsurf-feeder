@@ -1,0 +1,17 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # ShellCheck, unit tests (mawk) and systemd integration tests, all in a
+      # Debian bookworm container. Same command as locally.
+      - run: bash tests/run.sh

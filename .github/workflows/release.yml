@@ -1,0 +1,115 @@
+name: release
+
+# On a version tag (v*): build and test the packages (packages.yml), then sign
+# and publish the APT and DNF repositories to the gh-pages branch (GitHub
+# Pages) and attach the packages to a DRAFT GitHub release.
+#
+# Only tags start it, so pull requests never see the signing key. The publish
+# job runs in the "release" environment: give it required reviewers, so
+# nothing is published without approval. Setup: packaging/REPOSITORY.md.
+# One key signs both repositories (APT metadata, RPMs and DNF metadata).
+#   secret   APT_SIGNING_KEY          armored private signing key
+#   secret   APT_SIGNING_PASSPHRASE   its passphrase (optional)
+#   variable APT_SIGNING_FINGERPRINT  full fingerprint of that key
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    uses: ./.github/workflows/packages.yml
+
+  publish:
+    needs: packages
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    concurrency:
+      group: apt-repository
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: debs-*
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rpms-*
+          path: rpm
+      - name: Import the signing key
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+          FINGERPRINT: ${{ vars.APT_SIGNING_FINGERPRINT }}
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 0700 "$GNUPGHOME"
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
+          # The imported key must be the published one.
+          gpg --batch --with-colons --list-secret-keys | grep -q "^fpr:::::::::${FINGERPRINT}:"
+          gpg --batch --armor --export "$FINGERPRINT" >"$RUNNER_TEMP/repository-key.asc"
+      - name: Fetch the published repository (older versions stay)
+        run: |
+          if git fetch --depth 1 origin gh-pages; then
+            git worktree add site FETCH_HEAD
+          else
+            git worktree add --detach site && git -C site checkout --orphan gh-pages && git -C site rm -rf --quiet .
+          fi
+      - name: Build flightsurf-repository (one per suite), sign and publish the repository
+        env:
+          FS_SIGNING_KEY: ${{ vars.APT_SIGNING_FINGERPRINT }}
+          FS_SIGNING_PASSPHRASE: ${{ secrets.APT_SIGNING_PASSPHRASE }}
+        run: |
+          docker build -q -t flightsurf-deb-build -f packaging/Dockerfile.build packaging
+          # Every suite's packages at once: publish-apt.sh sorts them by their suffix (~deb13).
+          docker run --rm -e FS_SIGNING_KEY -e FS_SIGNING_PASSPHRASE -e GNUPGHOME=/gnupg \
+            -v "$PWD:/src:ro" -v "$PWD/site:/site" -v "$PWD/dist:/dist" -v "$RUNNER_TEMP:/tmpdir" \
+            -v "$RUNNER_TEMP/gnupg:/gnupg" flightsurf-deb-build bash -c '
+              set -e
+              bash /src/packaging/repository/build.sh /tmpdir/repository-key.asc /dist/repository
+              bash /src/packaging/repository/publish-apt.sh /site/apt $(find /dist -name "*.deb")'
+          sudo chown -R "$(id -u)" site dist
+      - name: Build flightsurf-repository (RPM, one per release), sign the RPMs and the DNF repository
+        env:
+          FS_SIGNING_KEY: ${{ vars.APT_SIGNING_FINGERPRINT }}
+          FS_SIGNING_PASSPHRASE: ${{ secrets.APT_SIGNING_PASSPHRASE }}
+        run: |
+          source packaging/pins.env
+          # flightsurf-feeder (noarch) from the x86_64 jobs only.
+          rm -f rpm/rpms-*-aarch64/flightsurf-feeder-*.noarch.rpm
+          for release in $FEDORA_RELEASES; do
+            docker build -q --build-arg FEDORA_RELEASE="$release" -t "flightsurf-rpm-build:$release" -f packaging/rpm/Dockerfile packaging/rpm
+            docker run --rm -v "$PWD:/src:ro" -v "$PWD/rpm:/rpm" -v "$RUNNER_TEMP:/tmpdir" "flightsurf-rpm-build:$release" \
+              bash /src/packaging/rpm/build-repository.sh /tmpdir/repository-key.asc "/rpm/repository-$release"
+          done
+          # Every release's RPMs at once: publish-dnf.sh sorts them by their dist tag (.fc45).
+          docker run --rm -e FS_SIGNING_KEY -e FS_SIGNING_PASSPHRASE -e GNUPGHOME=/gnupg -e FS_SIGNED_OUT=/rpm/signed \
+            -v "$PWD:/src:ro" -v "$PWD/site:/site" -v "$PWD/rpm:/rpm" \
+            -v "$RUNNER_TEMP/gnupg:/gnupg" "flightsurf-rpm-build:${FEDORA_RELEASES%% *}" bash -c '
+              set -e
+              bash /src/packaging/rpm/publish-dnf.sh /site/rpm $(find /rpm -name "*.rpm")'
+          sudo chown -R "$(id -u)" site rpm
+      - name: Push gh-pages
+        run: |
+          cd site
+          touch .nojekyll
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "APT repository: $GITHUB_REF_NAME"
+          git push origin HEAD:gh-pages
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source packaging/pins.env
+          # The packages as published (a fork package may be from an earlier release).
+          debs=$(find dist -name '*.deb' -printf '%f\n' | sort -u | xargs -I{} find site/apt/pool -name {})
+          # The source archives are the same for every suite: take the first suite's.
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
+            $debs "dist/debs-${DEBIAN_SUITES%% *}-amd64"/source/*.tar.gz site/apt/flightsurf-archive-keyring.asc \
+            rpm/signed/*.rpm

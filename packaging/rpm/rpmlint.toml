@@ -1,0 +1,10 @@
+# Private programs under /usr/lib by design (see packaging/README.md).
+Filters = [
+    "only-non-binary-in-usr-lib",
+    "arch-dependent-file-in-usr-share",
+    "no-manual-page-for-binary",
+    "non-executable-script",
+    "dangling-relative-symlink",
+    # sudo, multilateration
+    "spelling-error",
+]

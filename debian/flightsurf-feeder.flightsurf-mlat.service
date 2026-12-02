@@ -1,0 +1,19 @@
+[Unit]
+Description=FlightSurf MLAT client
+Documentation=https://github.com/flightsurf/flightsurf-feeder
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=flightsurf
+ExecStart=/usr/lib/flightsurf-feeder/scripts/flightsurf-mlat.sh
+Type=simple
+Restart=always
+RestartSec=30
+StartLimitInterval=1
+StartLimitBurst=100
+SyslogIdentifier=flightsurf-mlat
+Nice=-1
+
+[Install]
+WantedBy=default.target

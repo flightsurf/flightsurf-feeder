@@ -1,0 +1,13 @@
+configure.sh usr/lib/flightsurf-feeder/
+create-uuid.sh usr/lib/flightsurf-feeder/
+scripts/flightsurf-lib.sh usr/lib/flightsurf-feeder/scripts/
+scripts/flightsurf-feed.sh usr/lib/flightsurf-feeder/scripts/
+scripts/flightsurf-mlat.sh usr/lib/flightsurf-feeder/scripts/
+scripts/render-terms.sh usr/lib/flightsurf-feeder/scripts/
+scripts/show-uuid.sh usr/lib/flightsurf-feeder/scripts/
+scripts/status.sh usr/lib/flightsurf-feeder/scripts/
+packaging/feeder/flightsurf-paths.sh usr/lib/flightsurf-feeder/scripts/
+packaging/feeder/migrate.sh usr/lib/flightsurf-feeder/
+packaging/feeder/flightsurf-feeder usr/sbin/
+packaging/feeder/feeder.conf etc/flightsurf/
+TERMS.md usr/share/flightsurf-feeder/
