@@ -1,0 +1,21 @@
+Source: flightsurf-readsb
+Section: net
+Priority: optional
+Maintainer: @MAINTAINER@
+Build-Depends: debhelper-compat (= 13), libncurses-dev, zlib1g-dev, libzstd-dev, pkg-config, git
+Standards-Version: 4.6.2
+Homepage: https://github.com/flightsurf/flightsurf-readsb
+Rules-Requires-Root: no
+
+Package: flightsurf-readsb
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: FlightSurf feed client (private readsb build)
+ The readsb build the FlightSurf feeder uses to send ADS-B data to
+ flightsurf.io. It is installed as a private program under
+ /usr/lib/flightsurf-readsb, so it does not conflict with a decoder
+ (readsb, dump1090) already on the system, and it has no service of its own:
+ flightsurf-feeder runs it.
+ .
+ Built from the FlightSurf fork of readsb at a pinned commit, without SDR
+ support (network input only).

@@ -1,0 +1,36 @@
+#!/bin/bash
+# Test stand-in for whiptail. Answers dialogs from $WHIPTAIL_ANSWERS, one line
+# per dialog, in order, and logs every call to $WHIPTAIL_LOG.
+#   yes | no | esc        --yesno
+#   ok | esc              --msgbox / --textbox
+#   input:VALUE | keep    --inputbox (keep returns the prefilled value)
+#   menu:TAG              --menu (returns TAG)
+# A mismatch between the dialog and the answer fails with exit code 99.
+set -u
+kind="" init="" accept_is_no=0 args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+    case ${args[i]} in
+        --yesno) kind=yesno ;;
+        --no-button) [[ ${args[i + 1]-} != Accept ]] || accept_is_no=1 ;;
+        --msgbox | --textbox) kind=msg ;;
+        --inputbox) kind=input; init=${args[i + 4]-} ;;
+        --menu) kind=menu ;;
+    esac
+done
+count_file="$WHIPTAIL_ANSWERS.count"
+n=$(cat "$count_file" 2>/dev/null || echo 0)
+n=$((n + 1))
+echo "$n" >"$count_file"
+answer=$(sed -n "${n}p" "$WHIPTAIL_ANSWERS")
+printf '%s\t%s\t%s\n' "$kind" "$answer" "$*" >>"$WHIPTAIL_LOG"
+mismatch() { echo "fake whiptail: dialog $n is $kind, answer is '$answer'" | tee -a "$WHIPTAIL_LOG" >&2; exit 99; }
+case $kind:$answer in
+    *:esc) exit 255 ;;
+    msg:ok) exit 0 ;;
+    yesno:yes) exit "$accept_is_no" ;;
+    yesno:no) exit "$((1 - accept_is_no))" ;;
+    input:keep) printf '%s' "$init" >&2 ;;
+    input:input:*) printf '%s' "${answer#input:}" >&2 ;;
+    menu:menu:*) printf '%s' "${answer#menu:}" >&2 ;;
+    *) mismatch ;;
+esac

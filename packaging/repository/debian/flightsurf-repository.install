@@ -1,0 +1,2 @@
+flightsurf.sources etc/apt/sources.list.d/
+flightsurf-archive-keyring.gpg usr/share/keyrings/
