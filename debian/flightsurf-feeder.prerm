@@ -1,0 +1,13 @@
+#!/bin/sh
+# Removing the package stops both services, so nothing is sent afterwards
+# (MLAT included). Upgrades leave them running; the postinst restarts them.
+set -e
+
+if [ -d /run/systemd/system ] && { [ "$1" = remove ] || [ "$1" = deconfigure ]; }; then
+    deb-systemd-invoke stop flightsurf-feed.service flightsurf-mlat.service >/dev/null || true
+    rm -f /var/lib/flightsurf/setup-done
+fi
+
+#DEBHELPER#
+
+exit 0

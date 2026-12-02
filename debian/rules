@@ -1,0 +1,21 @@
+#!/usr/bin/make -f
+# Shell scripts only: nothing is built. The services are neither enabled nor
+# started on install (installing sends nothing; "flightsurf-feeder setup" does
+# that). Upgrades restart running services from the postinst.
+%:
+	dh $@
+
+override_dh_installsystemd:
+	dh_installsystemd --name=flightsurf-feed --no-enable --no-start --no-restart-after-upgrade --no-stop-on-upgrade
+	dh_installsystemd --name=flightsurf-mlat --no-enable --no-start --no-restart-after-upgrade --no-stop-on-upgrade
+
+# The shipped default, kept to tell whether the config was changed (migration).
+override_dh_install:
+	dh_install
+	install -D -m 0644 packaging/feeder/feeder.conf \
+		debian/flightsurf-feeder/usr/share/flightsurf-feeder/feeder.conf.default
+
+override_dh_fixperms:
+	dh_fixperms
+	chmod 0755 debian/flightsurf-feeder/usr/lib/flightsurf-feeder/scripts/*.sh \
+		debian/flightsurf-feeder/usr/lib/flightsurf-feeder/*.sh

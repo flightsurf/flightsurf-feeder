@@ -1,0 +1,20 @@
+[Unit]
+Description=FlightSurf feed client (ADS-B data to flightsurf.io)
+Documentation=https://github.com/flightsurf/flightsurf-feeder
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=flightsurf
+RuntimeDirectory=flightsurf-feed
+ExecStart=/usr/lib/flightsurf-feeder/scripts/flightsurf-feed.sh
+Type=simple
+Restart=always
+RestartSec=30
+StartLimitInterval=1
+StartLimitBurst=100
+SyslogIdentifier=flightsurf-feed
+Nice=-1
+
+[Install]
+WantedBy=default.target

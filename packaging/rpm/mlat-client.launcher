@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the private mlat-client with its own module directory.
+LIB=/usr/lib/flightsurf-mlat-client
+PYTHONPATH="$LIB${PYTHONPATH:+:$PYTHONPATH}" exec /usr/bin/python3 "$LIB/bin/mlat-client" "$@"

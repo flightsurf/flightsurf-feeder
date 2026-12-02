@@ -1,0 +1,40 @@
+#!/bin/sh
+# Installing sends no data: the services are not enabled or started here
+# (flightsurf-feeder setup does that). A script install is migrated on the
+# first install. Upgrades restart the services that are running.
+set -e
+
+UNITS="flightsurf-feed.service flightsurf-mlat.service"
+
+if [ "$1" = configure ]; then
+    if ! getent passwd flightsurf >/dev/null; then
+        adduser --system --group --home /var/lib/flightsurf --no-create-home --quiet flightsurf
+    fi
+    install -d -m 0755 /var/lib/flightsurf
+    if [ -z "$2" ]; then
+        bash /usr/lib/flightsurf-feeder/migrate.sh --if-needed || \
+            echo "flightsurf-feeder: the migration reported errors; see above. Retry with: sudo flightsurf-feeder migrate"
+    fi
+fi
+
+#DEBHELPER#
+
+# A fresh install that is not set up yet (a migrated script install is):
+# setup is the next step.
+if [ "$1" = configure ] && [ -z "$2" ] && [ ! -e /var/lib/flightsurf/setup-done ]; then
+    echo "flightsurf-feeder is installed. Next: sudo flightsurf-feeder setup"
+fi
+
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+    # Running services (upgrade, or a migrated script install whose processes
+    # still run the old files) restart with the new files. Stopped, disabled
+    # and masked services stay as they are.
+    systemctl daemon-reload || true
+    for unit in $UNITS; do
+        if systemctl is-active --quiet "$unit"; then
+            deb-systemd-invoke restart "$unit" >/dev/null || true
+        fi
+    done
+fi
+
+exit 0
