@@ -1,0 +1,96 @@
+Package: flightsurf-feeder
+Architecture: all
+Version: 0.1.0-1~deb13
+Priority: optional
+Section: net
+Maintainer: FlightSurf <devs@flightsurf.io>
+Installed-Size: 124
+Depends: adduser, whiptail, flightsurf-readsb (>= 3.16.21)
+Recommends: flightsurf-mlat-client
+Suggests: netcat-openbsd
+Filename: pool/main/flightsurf-feeder/flightsurf-feeder_0.1.0-1~deb13_all.deb
+Size: 31620
+MD5sum: 10a63a743826b02822d3494e196ad6ff
+SHA1: 8a7ce933d43bd174d2b1235f50da6ebe73db0549
+SHA256: f392d6702fd89d742df27f92e1c89a46fe6fdc2f40a0285451017344977aa4e2
+SHA512: 8517c9cd096605a8c264289b9ca0df13f15e31dbf41c339f085bbffad54cfd7eea8084f11dd8249d4f6fdb5d716fe08447970de6f91fdf6ab2fd74ab0e070f9b
+Homepage: https://github.com/flightsurf/flightsurf-feeder
+Description: Share ADS-B data from your receiver with FlightSurf
+ Sends the aircraft messages your ADS-B decoder (readsb, dump1090, ...)
+ receives to flightsurf.io, and optionally takes part in MLAT.
+ .
+ Installing sends nothing. Run "sudo flightsurf-feeder setup" to read and
+ accept the FlightSurf feeder terms, choose the data source and MLAT, and
+ start feeding. Feeders installed with the FlightSurf scripts are migrated:
+ their UUID, settings and service state are kept.
+
+Package: flightsurf-mlat-client
+Architecture: amd64
+Version: 0.4.2+fs.58eea9b-1~deb13
+Priority: optional
+Section: net
+Maintainer: FlightSurf <devs@flightsurf.io>
+Installed-Size: 184
+Depends: libc6 (>= 2.17), python3 (>= 3.13~), python3 (<< 3.14), python3 (<< 3.12) | python3-pyasyncore
+Filename: pool/main/flightsurf-mlat-client/flightsurf-mlat-client_0.4.2+fs.58eea9b-1~deb13_amd64.deb
+Size: 52108
+MD5sum: 8a8b5d8a5be668a9da9c83abb28fc8fd
+SHA1: 6dfa55647a6c91c4044aa8d17d84c5edebb034ea
+SHA256: f1ec5fa335873b99cd0c36f90580e300d016ee485884837fee31f266b1846538
+SHA512: f530fc0324ef717d8f17a321415709edb5a663a8ff0eecdb1c649222186c2c6dec7955ecd1fd9659dede7c096780daa10a91fedd6ed1e2ff75139ee30baecdb3
+Homepage: https://github.com/flightsurf/flightsurf-mlat-client
+Description: FlightSurf MLAT client (private mlat-client build)
+ The mlat-client build the FlightSurf feeder uses for multilateration
+ (MLAT). It is installed as a private program under
+ /usr/lib/flightsurf-mlat-client, so it does not conflict with another
+ mlat-client, and it has no service of its own: flightsurf-feeder runs it
+ when MLAT is switched on in its setup.
+ .
+ Built from the FlightSurf fork of mlat-client at a pinned commit.
+
+Package: flightsurf-readsb
+Architecture: amd64
+Version: 3.16.22+fs.797d737-1~deb13
+Priority: optional
+Section: net
+Maintainer: FlightSurf <devs@flightsurf.io>
+Installed-Size: 629
+Depends: libc6 (>= 2.38), libncurses6 (>= 6), libtinfo6 (>= 6), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.6)
+Filename: pool/main/flightsurf-readsb/flightsurf-readsb_3.16.22+fs.797d737-1~deb13_amd64.deb
+Size: 258772
+MD5sum: 12610b2a880c03560ed64aefdcf9a19a
+SHA1: 06cb30249c3a7572fd025f0b9e0f6f597233768c
+SHA256: cb01923a7446c66c8129408d81eba39b67126ead26f8d2ec0007cd906f5915fd
+SHA512: ad82594247144a0def83b6cecb90637ee0e9b81e843b0a25c823079bedb67f417cf7aaa0f508dc04f569b9e4c573b22970024239c9b7e101abd33e459f55f747
+Homepage: https://github.com/flightsurf/flightsurf-readsb
+Description: FlightSurf feed client (private readsb build)
+ The readsb build the FlightSurf feeder uses to send ADS-B data to
+ flightsurf.io. It is installed as a private program under
+ /usr/lib/flightsurf-readsb, so it does not conflict with a decoder
+ (readsb, dump1090) already on the system, and it has no service of its own:
+ flightsurf-feeder runs it.
+ .
+ Built from the FlightSurf fork of readsb at a pinned commit, without SDR
+ support (network input only).
+
+Package: flightsurf-repository
+Architecture: all
+Version: 2~deb13
+Priority: optional
+Section: misc
+Maintainer: FlightSurf <devs@flightsurf.io>
+Installed-Size: 17
+Filename: pool/main/flightsurf-repository/flightsurf-repository_2~deb13_all.deb
+Size: 3600
+MD5sum: 4cb4a53fc4322fdbf16f5477c82dbfa3
+SHA1: 53b462d4ac1d960b652c2738974fec029bb14196
+SHA256: 1a053587f4745132221598a8db4da2ee370018c5221abf5dfd015a283ab435d9
+SHA512: b086da85bb2ac762361a8f1a81e5853272e7839c839d6302a665c9f07262fbc17565c35315fc8d85944dab6d90cf65c84636604906043d5ca6f5cca3c77e63ee
+Homepage: https://github.com/flightsurf/flightsurf-feeder
+Description: FlightSurf package repository configuration and signing key
+ Adds the FlightSurf APT repository (/etc/apt/sources.list.d/flightsurf.sources)
+ and the public key its metadata is signed with
+ (/usr/share/keyrings/flightsurf-archive-keyring.gpg), used for that
+ repository only (Signed-By). A new repository address or a new key arrives as
+ an update of this package.
+
