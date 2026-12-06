@@ -50,6 +50,32 @@ Description: Share ADS-B data from your receiver with FlightSurf
  start feeding. Feeders installed with the FlightSurf scripts are migrated:
  their UUID, settings and service state are kept.
 
+Package: flightsurf-feeder
+Architecture: all
+Version: 0.1.2-1~deb13
+Priority: optional
+Section: net
+Maintainer: FlightSurf <devs@flightsurf.io>
+Installed-Size: 124
+Depends: adduser, whiptail, flightsurf-readsb (>= 3.16.21)
+Recommends: flightsurf-mlat-client
+Suggests: netcat-openbsd
+Filename: pool/main/flightsurf-feeder/flightsurf-feeder_0.1.2-1~deb13_all.deb
+Size: 31688
+MD5sum: d1a6a13a7f85156a6d164af55e203368
+SHA1: 13029e210bbd291ba83a94a9afa348548f21f96d
+SHA256: 25ab019a76fdb033c9d1a4d0b177711946f45a1753de73586cf816074f7f96e9
+SHA512: 7afe5ed15079c04957f0fee35d0c9ab8f09a802d962e8276072f4a07f885973ef226a1618d0ba85255bc47f0e22a283fcc9a8a63a8f28c6a16703d1c313ce547
+Homepage: https://github.com/flightsurf/flightsurf-feeder
+Description: Share ADS-B data from your receiver with FlightSurf
+ Sends the aircraft messages your ADS-B decoder (readsb, dump1090, ...)
+ receives to flightsurf.io, and optionally takes part in MLAT.
+ .
+ Installing sends nothing. Run "sudo flightsurf-feeder setup" to read and
+ accept the FlightSurf feeder terms, choose the data source and MLAT, and
+ start feeding. Feeders installed with the FlightSurf scripts are migrated:
+ their UUID, settings and service state are kept.
+
 Package: flightsurf-mlat-client
 Architecture: amd64
 Version: 0.4.2+fs.348d40e-1~deb13
@@ -97,6 +123,31 @@ Description: FlightSurf MLAT client (private mlat-client build)
  when MLAT is switched on in its setup.
  .
  Built from the FlightSurf fork of mlat-client at a pinned commit.
+
+Package: flightsurf-readsb
+Architecture: amd64
+Version: 3.16.22+fs.20261206.ea279e3-1~deb13
+Priority: optional
+Section: net
+Maintainer: FlightSurf <devs@flightsurf.io>
+Installed-Size: 633
+Depends: libc6 (>= 2.38), libncurses6 (>= 6), libtinfo6 (>= 6), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.6)
+Filename: pool/main/flightsurf-readsb/flightsurf-readsb_3.16.22+fs.20261206.ea279e3-1~deb13_amd64.deb
+Size: 259588
+MD5sum: a7a92b5bbc1e6566522c24ad46b3724d
+SHA1: 0e08901e07d9abe34e8704acf8c9b489ad4db9c3
+SHA256: 618f8d37fce0ac6fa912c777b9d57e863ed15f069a55e4d5dc34732cf48506e8
+SHA512: b108d800190bf74efe9b80b5d05a2be0672e6153270c3522327f125ae74b0e280ab6652480314753c2b020894330bbd25044b8d9ae853de0372432affd429ecc
+Homepage: https://github.com/flightsurf/flightsurf-readsb
+Description: FlightSurf feed client (private readsb build)
+ The readsb build the FlightSurf feeder uses to send ADS-B data to
+ flightsurf.io. It is installed as a private program under
+ /usr/lib/flightsurf-readsb, so it does not conflict with a decoder
+ (readsb, dump1090) already on the system, and it has no service of its own:
+ flightsurf-feeder runs it.
+ .
+ Built from the FlightSurf fork of readsb at a pinned commit, without SDR
+ support (network input only).
 
 Package: flightsurf-readsb
 Architecture: amd64
