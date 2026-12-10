@@ -91,10 +91,12 @@ no_flightsurf_config() {
 
 @test "fresh install: flightsurf-repository, flightsurf-feeder, then the setup on the terminal" {
     printf '%s\n' esc >"$WHIPTAIL_ANSWERS"
-    run script -qec "bash /tmp/install-good.sh" /dev/null
+    TERM=xterm run script -qec "stty rows 24 cols 80 && bash /tmp/install-good.sh" /dev/null
     echo "$output"
     rc=$status
     assert_output --partial "Installing the FlightSurf packages for debian $SUITE"
+    assert_output --partial 'Progress: ['
+    assert_output --regexp ' \[[#.]+\]'
     run dpkg-query -W -f='${Status}\n' flightsurf-repository flightsurf-feeder flightsurf-readsb flightsurf-mlat-client
     assert_output $'install ok installed\ninstall ok installed\ninstall ok installed\ninstall ok installed'
     run cat /etc/apt/sources.list.d/flightsurf.sources
@@ -116,6 +118,7 @@ no_flightsurf_config() {
     assert_success
     assert_output --partial "FlightSurf packages are installed: upgrading them."
     assert_output --partial "sudo flightsurf-feeder setup"
+    refute_output --partial 'Progress: ['
     # Even with no fingerprint pinned, an installed host stays on the packages.
     run bash /tmp/install-empty.sh </dev/null
     assert_success

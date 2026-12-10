@@ -111,12 +111,20 @@ fs_packaged() {
     fi
 }
 
+fs_apt_install() {
+    local progress=false
+    if [[ -t 1 && ${TERM:-dumb} != dumb ]]; then
+        progress=true
+    fi
+    apt-get -o "Dpkg::Progress-Fancy=$progress" install "$@"
+}
+
 fs_upgrade() {
     say "FlightSurf packages are installed: upgrading them."
     if [[ $1 == deb ]]; then
         apt-get update
         # shellcheck disable=SC2086 # one package per word
-        apt-get install -y --only-upgrade $PACKAGES
+        fs_apt_install -y --only-upgrade $PACKAGES
     else
         dnf -y upgrade 'flightsurf-*'
     fi
@@ -126,8 +134,8 @@ fs_upgrade() {
 # keyring, then flightsurf-feeder from the configured repository.
 fs_install_deb() {
     local suite=$1 opts
-    command -v gpg &>/dev/null || { apt-get update && apt-get install -y gnupg; }
-    command -v curl &>/dev/null || command -v wget &>/dev/null || apt-get install -y curl ca-certificates
+    command -v gpg &>/dev/null || { apt-get update && fs_apt_install -y gnupg; }
+    command -v curl &>/dev/null || command -v wget &>/dev/null || fs_apt_install -y curl ca-certificates
     fs_fetch "$APT_URL/flightsurf-archive-keyring.gpg" "$TMP/keyring.gpg"
     fs_check_key "$TMP/keyring.gpg" "$FS_KEY_FINGERPRINT" || die "the repository key is not FlightSurf's; nothing was changed."
     # apt reads the keyring as its unprivileged user.
@@ -136,9 +144,9 @@ fs_install_deb() {
     echo "deb [signed-by=$TMP/keyring.gpg] $APT_URL $suite main" >"$TMP/sources.list"
     opts=(-o "Dir::Etc::SourceList=$TMP/sources.list" -o "Dir::Etc::SourceParts=$TMP/parts" -o APT::Get::List-Cleanup=0)
     apt-get "${opts[@]}" update
-    apt-get "${opts[@]}" install -y flightsurf-repository
+    fs_apt_install "${opts[@]}" -y flightsurf-repository
     apt-get update
-    apt-get install -y flightsurf-feeder
+    fs_apt_install -y flightsurf-feeder
 }
 
 # fs_install_rpm RELEASE ARCH
